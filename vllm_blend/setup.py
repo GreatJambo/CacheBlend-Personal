@@ -333,9 +333,10 @@ def get_requirements() -> List[str]:
             requirements = f.read().strip().split("\n")
         resolved_requirements = []
         for line in requirements:
+            line = line.strip()
             if line.startswith("-r "):
                 resolved_requirements += _read_requirements(line.split()[1])
-            else:
+            elif line and not line.startswith("#"):
                 resolved_requirements.append(line)
         return resolved_requirements
 

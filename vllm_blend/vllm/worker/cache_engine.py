@@ -32,6 +32,12 @@ class CacheEngine:
         self.head_size = model_config.get_head_size()
         self.num_layers = model_config.get_num_layers(parallel_config)
         self.num_heads = model_config.get_num_kv_heads(parallel_config)
+        
+        # Fallback for None values (CacheBlend compatibility fix)
+        if self.head_size is None:
+            self.head_size = model_config.get_hidden_size() // model_config.hf_text_config.num_attention_heads
+        if self.num_heads is None:
+            self.num_heads = model_config.get_total_num_kv_heads() // parallel_config.tensor_parallel_size if model_config.get_total_num_kv_heads() else 8
 
         self.block_size = cache_config.block_size
         self.num_gpu_blocks = cache_config.num_gpu_blocks
@@ -89,6 +95,12 @@ class CacheEngine:
         head_size = model_config.get_head_size()
         num_heads = model_config.get_num_kv_heads(parallel_config)
         num_layers = model_config.get_num_layers(parallel_config)
+
+        # CacheBlend compatibility fix for None values
+        if num_heads is None:
+            num_heads = model_config.get_total_num_kv_heads() // parallel_config.tensor_parallel_size if model_config.get_total_num_kv_heads() else 8
+        if head_size is None:
+            head_size = model_config.get_hidden_size() // model_config.hf_text_config.num_attention_heads
 
         key_cache_block = cache_config.block_size * num_heads * head_size
         value_cache_block = key_cache_block
